@@ -34,6 +34,8 @@ public class ActionLog {
     private boolean[] previousVertexBlocked;
     private int[][] affectedGridCells;
     private int[] previousGridValues;
+    private int previousRouteTarget = -1;
+    private String previousRouteLabel;
 
     public ActionLog(ActionType type, String description, String timestampLabel) {
         this.type = type;
@@ -148,6 +150,20 @@ public class ActionLog {
         this.previousVertexBlocked = previousVertexBlocked;
         this.affectedGridCells = affectedGridCells;
         this.previousGridValues = previousGridValues;
+        return this;
+    }
+
+    public int getPreviousRouteTarget() {
+        return previousRouteTarget;
+    }
+
+    public String getPreviousRouteLabel() {
+        return previousRouteLabel;
+    }
+
+    public ActionLog withPreviousRoute(int targetVertex, String routeLabel) {
+        this.previousRouteTarget = targetVertex;
+        this.previousRouteLabel = routeLabel;
         return this;
     }
 

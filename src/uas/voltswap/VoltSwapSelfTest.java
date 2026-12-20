@@ -237,13 +237,15 @@ public class VoltSwapSelfTest {
         assertTrue("Alur terpadu: dispatch berhasil menugaskan teknisi & menambah stok",
                 dispatch.success && dispatch.technician.getTechId().equals(firstTech));
 
-        // Undo dispatch harus mengembalikan giliran teknisi & tiket ke depan antrean
+        // Undo dispatch harus mengembalikan giliran teknisi, antrean, stok, DAN rute peta sebelumnya
         int stockAfterDispatch = dispatch.station.getChargedCount();
         service.undoLastAction();
-        assertTrue("P12 Undo dispatch memulihkan giliran teknisi, antrean, dan stok",
+        assertTrue("P12 Undo dispatch memulihkan giliran teknisi, antrean, stok & rute peta sebelumnya",
                 service.getTechnicians().peekCurrent().getTechId().equals(firstTech)
                         && service.getRestockQueue().size() == 5
-                        && dispatch.station.getChargedCount() < stockAfterDispatch);
+                        && dispatch.station.getChargedCount() < stockAfterDispatch
+                        && service.getLastRouteResult() != null
+                        && service.getLastRouteResult().totalMinutes == 45);
 
         // Flood fill di (2,5) harus menutup koridor 8 & mengalihkan rute 0->9 menjadi 46 menit
         FloodZoneReport flood = service.triggerOutageFloodFill(2, 5);
@@ -251,11 +253,23 @@ public class VoltSwapSelfTest {
         assertTrue("P09+P15 Flood fill (2,5) luas 4 sel & rute dialihkan ke 46 menit",
                 flood.cellCount == 4 && afterFlood.reachable && afterFlood.totalMinutes == 46);
 
-        // Undo flood fill mengembalikan rute ke 45 menit
+        // Undo flood fill harus OTOMATIS memperbarui lastRouteResult ke 45 menit tanpa preview manual
         service.undoLastAction();
-        RouteResult restored = service.previewShortestRoute(9);
-        assertTrue("P12 Undo flood fill membuka koridor & rute kembali 45 menit",
-                restored.reachable && restored.totalMinutes == 45);
+        RouteResult autoRestoredAfterFlood = service.getLastRouteResult();
+        assertTrue("P12 Undo flood fill otomatis mengembalikan jalur peta ke 45 menit",
+                autoRestoredAfterFlood != null && autoRestoredAfterFlood.reachable
+                        && autoRestoredAfterFlood.totalMinutes == 45);
+
+        // Tutup ruas 6-8 -> rute 0->9 jadi 46 menit -> Undo harus otomatis balik ke 45 menit
+        service.toggleEdgeBlock(6, 8);
+        RouteResult afterEdgeBlock = service.previewShortestRoute(9);
+        assertTrue("Tutup ruas 6-8 mengalihkan rute Hub->BJB ke 46 menit",
+                afterEdgeBlock.reachable && afterEdgeBlock.totalMinutes == 46);
+        service.undoLastAction();
+        RouteResult autoRestoredAfterEdge = service.getLastRouteResult();
+        assertTrue("P12 Undo blokade jalan otomatis mengembalikan jalur peta ke 45 menit",
+                autoRestoredAfterEdge != null && autoRestoredAfterEdge.reachable
+                        && autoRestoredAfterEdge.totalMinutes == 45);
 
         // Flood fill di (6,1) menutup koridor 4 (Basirih) sehingga terputus dari Hub
         FloodZoneReport isoFlood = service.triggerOutageFloodFill(6, 1);

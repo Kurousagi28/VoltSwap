@@ -42,6 +42,7 @@ public class VoltSwapService {
 
     // Status tampilan terakhir untuk disorot di Konsol maupun GUI Swing
     private RouteResult lastRouteResult;
+    private int lastRouteTargetVertex = -1;
     private String lastRouteLabel = "Belum ada rute dihitung";
     private boolean[][] lastFloodHighlight;
     private int lastFloodAreaCount = 0;
@@ -104,6 +105,7 @@ public class VoltSwapService {
         this.actionStack = new ActionStack(50);
         this.requestCounter = 1;
         this.lastRouteResult = null;
+        this.lastRouteTargetVertex = -1;
         this.lastRouteLabel = "Belum ada rute dihitung";
         this.lastFloodHighlight = new boolean[cityGrid.length][cityGrid[0].length];
         this.lastFloodAreaCount = 0;
@@ -222,8 +224,11 @@ public class VoltSwapService {
             return new DispatchSummary(false, msg, req, null, null, null);
         }
 
+        int prevRouteTarget = lastRouteTargetVertex;
+        String prevRouteLbl = lastRouteLabel;
         RouteResult route = roadGraph.dijkstra(HUB_VERTEX, st.getCorridorNodeId());
         lastRouteResult = route;
+        lastRouteTargetVertex = st.getCorridorNodeId();
         lastRouteLabel = "Hub [0] -> " + st.getStationId() + " (Koridor [" + st.getCorridorNodeId() + "])";
 
         if (!route.reachable) {
@@ -252,7 +257,8 @@ public class VoltSwapService {
                 .withStationSnapshot(st.copy())
                 .withTechSnapshot(tech)
                 .withPreviousTurnTechId(prevTurnId)
-                .withPreviousChargedCount(prevStock));
+                .withPreviousChargedCount(prevStock)
+                .withPreviousRoute(prevRouteTarget, prevRouteLbl));
 
         String msg = String.format(
                 "TUGAS TERKIRIM: %s (%s) mengantar +%d baterai ke %s via %s (%d menit). Stok: %d -> %d/%d.",
@@ -266,6 +272,7 @@ public class VoltSwapService {
     public RouteResult previewShortestRoute(int targetVertex) {
         RouteResult route = roadGraph.dijkstra(HUB_VERTEX, targetVertex);
         lastRouteResult = route;
+        lastRouteTargetVertex = targetVertex;
         lastRouteLabel = "Pratinjau Hub [0] -> [" + targetVertex + "] " + roadGraph.getVertexName(targetVertex);
         lastStatusMessage = route.reachable
                 ? lastRouteLabel + ": " + route.totalMinutes + " menit."
@@ -485,11 +492,17 @@ public class VoltSwapService {
                 if (log.getRequestSnapshot() != null) {
                     restockQueue.prependFront(log.getRequestSnapshot());
                 }
+                lastRouteTargetVertex = log.getPreviousRouteTarget();
+                lastRouteLabel = log.getPreviousRouteLabel() != null
+                        ? log.getPreviousRouteLabel() : "Belum ada rute dihitung";
+                recomputeActiveRoute();
             }
             case ADD_BATTERY -> batteries.delete(log.getBatterySnapshot().getBatteryId());
             case DELETE_BATTERY, UPDATE_BATTERY_SOH -> batteries.insert(log.getBatterySnapshot());
-            case TOGGLE_EDGE_BLOCK -> roadGraph.setEdgeBlocked(
-                    log.getEdgeU(), log.getEdgeV(), log.isPreviousEdgeBlocked());
+            case TOGGLE_EDGE_BLOCK -> {
+                roadGraph.setEdgeBlocked(log.getEdgeU(), log.getEdgeV(), log.isPreviousEdgeBlocked());
+                recomputeActiveRoute();
+            }
             case APPLY_OUTAGE_ZONE -> {
                 int[] verts = log.getAffectedVertices();
                 boolean[] prevVerts = log.getPreviousVertexBlocked();
@@ -507,10 +520,21 @@ public class VoltSwapService {
                 }
                 lastFloodHighlight = new boolean[cityGrid.length][cityGrid[0].length];
                 lastFloodAreaCount = 0;
+                recomputeActiveRoute();
             }
         }
         lastStatusMessage = "UNDO BERHASIL: " + log.getDescription();
         return lastStatusMessage;
+    }
+
+    /** Menghitung ulang rute Dijkstra aktif setelah status graf/blokade berubah atau di-Undo. */
+    private void recomputeActiveRoute() {
+        if (lastRouteTargetVertex >= 0) {
+            lastRouteResult = roadGraph.dijkstra(HUB_VERTEX, lastRouteTargetVertex);
+        } else {
+            lastRouteResult = null;
+            lastRouteLabel = "Belum ada rute dihitung";
+        }
     }
 
     // ==================== Analitik Rekursif (P09) ====================
