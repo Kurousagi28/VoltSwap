@@ -289,6 +289,28 @@ public class VoltSwapSelfTest {
         assertTrue("Undo servis baterai mengembalikan BAT-107 ke SoH 58%",
                 service.getBatteries().search(107).getSohPercent() == 58
                         && service.getCriticalBatteryCount() == critBefore);
+
+        // Hapus stasiun STN-001 (indeks 0) lalu Undo -> harus kembali tepat ke indeks 0, bukan di paling bawah
+        service.deleteStation("STN-001");
+        assertTrue("Hapus STN-001 mengurangi ukuran stasiun menjadi 19", service.getStations().size() == 19);
+        service.undoLastAction();
+        assertTrue("Undo hapus STN-001 mengembalikan tepat ke baris pertama (indeks 0)",
+                service.getStations().size() == 20
+                        && service.getStations().toArray()[0].getStationId().equals("STN-001"));
+
+        // Hapus stasiun tengah STN-005 (indeks 4) lalu Undo -> harus kembali tepat ke indeks 4
+        service.deleteStation("STN-005");
+        service.undoLastAction();
+        assertTrue("Undo hapus STN-005 mengembalikan tepat ke baris indeks 4",
+                service.getStations().toArray()[4].getStationId().equals("STN-005"));
+
+        // Hapus baterai BST 2-anak BAT-112 lalu Undo -> harus kembali ke BST dengan ukuran 24
+        service.deleteBattery(112);
+        assertTrue("Hapus BAT-112 mengurangi ukuran BST menjadi 23",
+                service.getBatteries().size() == 23 && service.getBatteries().search(112) == null);
+        service.undoLastAction();
+        assertTrue("Undo hapus BAT-112 mengembalikan BAT-112 ke BST (ukuran 24)",
+                service.getBatteries().size() == 24 && service.getBatteries().search(112) != null);
     }
 
     private static void testCsvWriteBackRoundTrip() throws IOException {

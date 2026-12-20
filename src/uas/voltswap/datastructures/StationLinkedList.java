@@ -59,6 +59,46 @@ public class StationLinkedList {
         size++;
     }
 
+    /** Menambahkan stasiun di posisi indeks tertentu (0..size) untuk mendukung Undo presisi — O(n). */
+    public void insertAt(int index, SwapStation station) {
+        if (station == null) {
+            return;
+        }
+        if (index <= 0 || isEmpty()) {
+            insertFirst(station);
+            return;
+        }
+        if (index >= size) {
+            insertLast(station);
+            return;
+        }
+        StationNode prev = head;
+        for (int i = 0; i < index - 1; i++) {
+            prev = prev.next;
+        }
+        StationNode newNode = new StationNode(station);
+        newNode.next = prev.next;
+        prev.next = newNode;
+        size++;
+    }
+
+    /** Mengembalikan indeks posisi (0-based) stasiun berdasarkan stationId, atau -1 jika tidak ada — O(n). */
+    public int indexOf(String stationId) {
+        if (stationId == null) {
+            return -1;
+        }
+        StationNode current = head;
+        int idx = 0;
+        while (current != null) {
+            if (current.data.getStationId().equalsIgnoreCase(stationId.trim())) {
+                return idx;
+            }
+            current = current.next;
+            idx++;
+        }
+        return -1;
+    }
+
     /** Menghapus stasiun berdasarkan stationId — O(n). Mengembalikan data terhapus atau null. */
     public SwapStation deleteById(String stationId) {
         if (isEmpty() || stationId == null) {

@@ -143,6 +143,7 @@ public class VoltSwapService {
     }
 
     public SwapStation deleteStation(String stationId) {
+        int prevIdx = stations.indexOf(stationId);
         SwapStation deleted = stations.deleteById(stationId);
         if (deleted == null) {
             lastStatusMessage = "Stasiun " + stationId + " tidak ditemukan.";
@@ -151,7 +152,9 @@ public class VoltSwapService {
         recordAction(new ActionLog(
                 ActionType.DELETE_STATION,
                 "Hapus stasiun " + deleted.getStationId(),
-                now()).withStationSnapshot(deleted.copy()));
+                now())
+                .withStationSnapshot(deleted.copy())
+                .withPreviousStationIndex(prevIdx));
         lastStatusMessage = "Stasiun " + deleted.getStationId() + " dihapus.";
         return deleted;
     }
@@ -476,7 +479,13 @@ public class VoltSwapService {
         ActionLog log = actionStack.pop();
         switch (log.getType()) {
             case ADD_STATION -> stations.deleteById(log.getStationSnapshot().getStationId());
-            case DELETE_STATION -> stations.insertLast(log.getStationSnapshot());
+            case DELETE_STATION -> {
+                if (log.getPreviousStationIndex() >= 0) {
+                    stations.insertAt(log.getPreviousStationIndex(), log.getStationSnapshot());
+                } else {
+                    stations.insertLast(log.getStationSnapshot());
+                }
+            }
             case ENQUEUE_RESTOCK -> restockQueue.removeByRequestId(log.getRequestSnapshot().getRequestId());
             case DISPATCH_RUNNER -> {
                 SwapStation st = stations.searchById(log.getStationSnapshot().getStationId());

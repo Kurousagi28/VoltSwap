@@ -36,6 +36,7 @@ public class ActionLog {
     private int[] previousGridValues;
     private int previousRouteTarget = -1;
     private String previousRouteLabel;
+    private int previousStationIndex = -1;
 
     public ActionLog(ActionType type, String description, String timestampLabel) {
         this.type = type;
@@ -164,6 +165,15 @@ public class ActionLog {
     public ActionLog withPreviousRoute(int targetVertex, String routeLabel) {
         this.previousRouteTarget = targetVertex;
         this.previousRouteLabel = routeLabel;
+        return this;
+    }
+
+    public int getPreviousStationIndex() {
+        return previousStationIndex;
+    }
+
+    public ActionLog withPreviousStationIndex(int index) {
+        this.previousStationIndex = index;
         return this;
     }
 
