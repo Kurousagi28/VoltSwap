@@ -1,16 +1,16 @@
 # Format:
 # NODE,id,name,mapX,mapY
 # EDGE,u,v,travelMinutes,roadName
-NODE,0,Hub Central Km 6,295,250
-NODE,1,Kayutangi,145,85
-NODE,2,Siring Tengah,195,215
-NODE,3,Gatot Subroto,320,85
-NODE,4,Basirih Barat,75,295
-NODE,5,Kertak Hanyar,395,220
-NODE,6,Gambut Km 14,495,205
-NODE,7,Liang Anggang,605,310
-NODE,8,Landasan Ulin,615,105
-NODE,9,Banjarbaru Pusat,755,210
+NODE,0,Hub Central Km 6,260,260
+NODE,1,Kayutangi,115,80
+NODE,2,Siring Tengah,165,190
+NODE,3,Gatot Subroto,305,80
+NODE,4,Basirih Barat,65,290
+NODE,5,Kertak Hanyar,415,220
+NODE,6,Gambut Km 14,530,200
+NODE,7,Liang Anggang,645,305
+NODE,8,Landasan Ulin,645,95
+NODE,9,Banjarbaru Pusat,760,200
 EDGE,0,1,12,Jl. Hasan Basry - Veteran
 EDGE,0,2,10,Jl. P. Antasari - A. Yani
 EDGE,0,3,6,Jl. Gatot Subroto
