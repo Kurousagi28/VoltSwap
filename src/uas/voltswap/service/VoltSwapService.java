@@ -412,6 +412,36 @@ public class VoltSwapService {
         return true;
     }
 
+    /** Rekondisi/servis baterai soak: memulihkan SoH ke 100% dan mereset siklus charge (mendukung Undo). */
+    public boolean serviceBattery(int batteryId) {
+        BatteryPack existing = batteries.search(batteryId);
+        if (existing == null) {
+            lastStatusMessage = "Baterai BAT-" + batteryId + " tidak ditemukan di BST.";
+            return false;
+        }
+        if (existing.getSohPercent() >= 100 && existing.getCycleCount() == 0) {
+            lastStatusMessage = "Baterai BAT-" + batteryId + " sudah dalam kondisi 100% (tidak perlu servis).";
+            return false;
+        }
+        BatteryPack before = existing.copy();
+        BatteryPack refurbished = new BatteryPack(
+                existing.getBatteryId(),
+                existing.getSerialCode(),
+                existing.getStationId(),
+                100,
+                existing.getCapacityKwh(),
+                0);
+        batteries.insert(refurbished);
+        recordAction(new ActionLog(
+                ActionType.UPDATE_BATTERY_SOH,
+                String.format("Servis BAT-%d (SoH %d%% -> 100%%)", batteryId, before.getSohPercent()),
+                now()).withBatterySnapshot(before));
+        lastStatusMessage = String.format(
+                "Servis selesai: BAT-%d pulih dari SoH %d%% menjadi 100%% (siklus direset ke 0).",
+                batteryId, before.getSohPercent());
+        return true;
+    }
+
     public boolean deleteBattery(int batteryId) {
         BatteryPack existing = batteries.search(batteryId);
         if (existing == null) {

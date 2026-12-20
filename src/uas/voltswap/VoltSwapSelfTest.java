@@ -261,6 +261,20 @@ public class VoltSwapSelfTest {
         FloodZoneReport isoFlood = service.triggerOutageFloodFill(6, 1);
         assertTrue("Pengayaan graf tak terhubung terdeteksi saat koridor 4 diblokir",
                 isoFlood.unreachableFromHub.length >= 1 && isoFlood.unreachableFromHub[0] == 4);
+
+        // Servis baterai soak BAT-107 (58% -> 100%) lalu Undo mengembalikannya ke 58%
+        int critBefore = service.getCriticalBatteryCount();
+        double kwhBefore = service.getTotalEffectiveEnergyKwh();
+        assertTrue("Servis baterai soak BAT-107 memulihkan SoH 100%, kurangi kritis & naikkan kWh",
+                service.serviceBattery(107)
+                        && service.getBatteries().search(107).getSohPercent() == 100
+                        && service.getBatteries().search(107).getCycleCount() == 0
+                        && service.getCriticalBatteryCount() == critBefore - 1
+                        && service.getTotalEffectiveEnergyKwh() > kwhBefore);
+        service.undoLastAction();
+        assertTrue("Undo servis baterai mengembalikan BAT-107 ke SoH 58%",
+                service.getBatteries().search(107).getSohPercent() == 58
+                        && service.getCriticalBatteryCount() == critBefore);
     }
 
     private static void testCsvWriteBackRoundTrip() throws IOException {

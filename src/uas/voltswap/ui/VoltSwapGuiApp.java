@@ -770,10 +770,23 @@ public class VoltSwapGuiApp extends JFrame {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
+        RoundedButton btnService = new RoundedButton("Servis terpilih", ButtonStyle.SECONDARY);
         RoundedButton btnDel = new RoundedButton("Hapus terpilih", ButtonStyle.DANGER_SUBTLE);
         RoundedButton btnAdd = new RoundedButton("+ Tambah baterai", ButtonStyle.PRIMARY);
+        btnService.setToolTipText("Servis / rekondisi baterai terpilih (SoH kembali 100%, siklus reset 0, bisa di-Undo)");
         btnDel.setToolTipText("Hapus unit baterai terpilih dari pohon BST (termasuk simpul 2 anak)");
         btnAdd.setToolTipText("Tambahkan unit baterai baru atau perbarui nilai SoH");
+        btnService.addActionListener(e -> {
+            int row = batteryTable.getSelectedRow();
+            if (row < 0) {
+                setToast("Pilih baris baterai yang ingin diservis terlebih dahulu", SEM_WARN);
+                return;
+            }
+            int id = Integer.parseInt(batteryTableModel.getValueAt(row, 0).toString().replace("BAT-", ""));
+            boolean ok = service.serviceBattery(id);
+            refreshAll();
+            setToast(service.getLastStatusMessage(), ok ? ACCENT : SEM_WARN);
+        });
         btnDel.addActionListener(e -> {
             int row = batteryTable.getSelectedRow();
             if (row < 0) {
@@ -786,6 +799,7 @@ public class VoltSwapGuiApp extends JFrame {
             setToast(service.getLastStatusMessage(), TEXT_SECONDARY);
         });
         btnAdd.addActionListener(e -> showAddBatteryDialog());
+        actions.add(btnService);
         actions.add(btnDel);
         actions.add(btnAdd);
 

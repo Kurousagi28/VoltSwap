@@ -299,7 +299,8 @@ public class MainConsole {
         System.out.println("  4. Tampilkan Min ID, Max ID, SoH terendah & total energi rekursif");
         System.out.println("  5. Tambah / Update baterai");
         System.out.println("  6. Hapus baterai dari BST (mendukung 2 anak)");
-        int sub = readInt(scanner, "Pilih aksi: ", 1, 6);
+        System.out.println("  7. Servis baterai soak (pulihkan SoH ke 100%)");
+        int sub = readInt(scanner, "Pilih aksi: ", 1, 7);
         switch (sub) {
             case 1 -> service.getBatteries().inorder();
             case 2 -> {
@@ -336,6 +337,11 @@ public class MainConsole {
             case 6 -> {
                 int id = readInt(scanner, "ID angka baterai yang dihapus: ", 1, 9999);
                 service.deleteBattery(id);
+                System.out.println("-> " + service.getLastStatusMessage());
+            }
+            case 7 -> {
+                int id = readInt(scanner, "ID angka baterai yang diservis (mis. 107): ", 1, 9999);
+                service.serviceBattery(id);
                 System.out.println("-> " + service.getLastStatusMessage());
             }
         }
