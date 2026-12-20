@@ -1,0 +1,11 @@
+# Output kompilasi Java
+out/
+*.class
+
+# File sementara IDE & OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+desktop.ini
