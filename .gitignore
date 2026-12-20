@@ -9,3 +9,8 @@ out/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Paket pengumpulan lokal & video besar (>100MB tidak di-push ke GitHub)
+*.mp4
+*.zip
+Elfandy Dear Adhani_2511016210012_UASASD/
