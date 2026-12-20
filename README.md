@@ -88,7 +88,7 @@ git commit -m "feat(app): integrate CSV storage, VoltSwapService, console UI, an
 git add src/uas/voltswap/VoltSwapSelfTest.java docs/
 git commit -m "test(docs): add 53-case self-test, report draft, and video demo script"
 git branch -M main
-git remote add origin https://github.com/Kurousagi28/voltswap-uas-asd.git
+git remote add origin https://github.com/Kurousagi28/VoltSwap.git
 git push -u origin main
 ```
 

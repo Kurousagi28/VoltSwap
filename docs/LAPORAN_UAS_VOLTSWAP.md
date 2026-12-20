@@ -11,7 +11,7 @@
 | **Target SDGs** | SDG 7 (*Energi Bersih*), SDG 11 (*Kota Berkelanjutan*), SDG 13 (*Aksi Iklim*) |
 | **Bahasa & Platform** | Java 17+ (diuji pada JDK 24.0.2), *Zero External Dependency* — Konsol + GUI Swing |
 | **Paket Kode** | `uas.voltswap` |
-| **Tautan GitHub** | `https://github.com/Kurousagi28/voltswap-uas-asd` *(siap di-push ke akun `Kurousagi28`)* |
+| **Tautan GitHub** | `https://github.com/Kurousagi28/VoltSwap` |
 | **Tautan Video Demo *(Sementara)*** | `https://youtu.be/<VIDEO_ID>` *(isi setelah rekaman video 5–7 menit)* |
 
 > **Catatan sebelum ekspor ke PDF (target 6–10 halaman):** Lengkapi `[Program Studi]` dan tautan video demo setelah rekaman selesai, lalu ekspor dokumen ini melalui VS Code *Markdown PDF* / Typora / Google Docs / Word.
