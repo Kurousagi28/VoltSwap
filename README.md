@@ -33,10 +33,10 @@ Proyek **UAS PjBL Struktur Data (1 Orang)** bertema **SDGs 7, 11, dan 13** mengg
 c:\Proyek ASD UAS\
 ├── data/                         # Dataset awal CSV (20 stasiun, 24 baterai, 5 teknisi, graf 10/15, grid 8x8)
 ├── docs/
-│   ├── PROPOSAL_HARI_1.md        # Luaran 1: Proposal 1 halaman (Lampiran A)
-│   ├── LAPORAN_UAS_VOLTSWAP.md   # Luaran 3: Naskah lengkap Laporan 6-10 halaman (Lampiran B)
+│   ├── PROPOSAL_HARI_1.docx      # Luaran 1: Proposal 1 halaman (Lampiran A)
+│   ├── LAPORAN_UAS_VOLTSWAP.docx # Luaran 3: Laporan lengkap 8 halaman (Lampiran B)
 │   ├── SCRIPT_VIDEO_DEMO.md      # Luaran 4: Script & cue layar video demo 5-7 menit
-│   └── screenshots/              # Tangkapan layar GUI untuk laporan
+│   └── screenshots/              # Diagram arsitektur & tangkapan layar GUI
 ├── src/uas/voltswap/
 │   ├── MainConsole.java          # Menu konsol interaktif + simulasi demo + launcher GUI
 │   ├── VoltSwapSelfTest.java     # Pengujian otomatis 53 skenario & 4 kasus batas
@@ -67,7 +67,7 @@ java -cp out uas.voltswap.ui.VoltSwapGuiApp
 # 4. Jalankan Simulasi Skenario Demo Otomatis di Konsol
 java -cp out uas.voltswap.MainConsole --demo
 
-# 5. Jalankan Pengujian Otomatis Kasus Batas (53 PASS / 0 FAIL)
+# 5. Jalankan Pengujian Otomatis Kasus Batas (55 PASS / 0 FAIL)
 java -cp out uas.voltswap.VoltSwapSelfTest
 ```
 
@@ -77,7 +77,7 @@ java -cp out uas.voltswap.VoltSwapSelfTest
 
 ```powershell
 git init
-git add .gitignore README.md data/ docs/PROPOSAL_HARI_1.md
+git add .gitignore README.md data/ docs/PROPOSAL_HARI_1.docx
 git commit -m "chore: init repo, datasets CSV, and Day 1 proposal"
 git add src/uas/voltswap/model/
 git commit -m "feat(model): add domain entities for stations, batteries, technicians, and action logs"
@@ -92,4 +92,4 @@ git remote add origin https://github.com/Kurousagi28/VoltSwap.git
 git push -u origin main
 ```
 
-Setelah berhasil *push*, ganti placeholder tautan GitHub di `docs/LAPORAN_UAS_VOLTSWAP.md` dengan tautan repositori aslimu.
+Setelah berhasil *push*, pastikan tautan repositori di `docs/LAPORAN_UAS_VOLTSWAP.docx` sudah sesuai.
