@@ -36,10 +36,10 @@
 
 ### 2. Data Awal CSV & Master Stasiun (`00:45 – 01:45`)
 - **Aksi di Layar**:
-  1. Arahkan kursor ke 4 kartu metrik di bagian atas (**20 Stasiun aktif**, **0 Antrean restock**, **48.3 kWh Energi efektif**, **5 Baterai kritis**).
-  2. Klik menu sidebar kiri **Stasiun SPBKLU** — gulir sebentar memperlihatkan 20 stasiun di tabel gelap tanpa garis kotak kasar.
+  1. Arahkan kursor ke 4 kartu metrik di bagian atas (**20 Total stasiun aktif**, **0 Antrean isi ulang**, **48.3 kWh Total energi siap pakai**, **5 Baterai perlu servis**).
+  2. Klik menu sidebar kiri **Daftar stasiun** — gulir sebentar memperlihatkan 20 stasiun di tabel gelap.
   3. Ketik `Pasar` pada kolom pencarian → klik **Cari** → lalu klik **Tampil semua**.
-  4. *(Opsional cepat)* Klik **+ Tambah stasiun** untuk menunjukkan operasi *insert* Linked List.
+  4. *(Opsional cepat)* Klik **+ Stasiun baru** untuk menunjukkan operasi *insert* Linked List.
 - **Narasi**:
   > "Saat aplikasi dijalankan, sistem otomatis membaca lima file CSV dari folder `data/`: 20 stasiun SPBKLU yang disimpan di **Singly Linked List** buatan sendiri, 24 unit baterai di **Binary Search Tree**, 5 teknisi di **Circular Linked List**, peta jaringan jalan 10 simpul dan 15 sisi berbobot menit, serta peta grid kota 8×8.
   >
@@ -49,10 +49,10 @@
 
 ### 3. Antrean Restock, Rotasi Teknisi & Rute Tercepat (`01:45 – 03:00`)
 - **Aksi di Layar**:
-  1. Kembali ke menu sidebar **Peta & operasi**. Klik tombol **Scan kritis** di pojok kanan atas → angka **Antrean restock** berubah menjadi `5`.
-  2. Klik tombol **Pratinjau Hub → BJB** di kartu peta (muncul jalur hijau emerald: `0 → 5 → 6 → 8 → 9`, **45m**).
-  3. Klik tombol putih **Proses restock** sebanyak **3 kali** sambil menunjuk kartu **Giliran teknisi aktif** di kiri bawah berputar (`TEC-01` → `TEC-02` → `TEC-03` → `TEC-04`).
-  4. Klik menu sidebar **Antrean & rotasi** untuk memperlihatkan 3 panel berdampingan (`Antrean restock FIFO`, `Rotasi teknisi`, dan `Riwayat undo LIFO`).
+  1. Kembali ke menu sidebar **Beranda & peta**. Klik tombol **1. Cek stasiun kosong** di pojok kanan atas → angka **Antrean isi ulang** berubah menjadi `5`.
+  2. Pilih **`[9] Banjarbaru Pusat`** pada dropdown **Cek rute ke:** di kartu peta (muncul jalur hijau emerald: `0 → 5 → 6 → 8 → 9`, **45 menit**).
+  3. Klik tombol putih **2. Kirim teknisi** sebanyak **3 kali** sambil menunjuk kartu **Giliran teknisi aktif** di kiri bawah berputar (`TEC-01` → `TEC-02` → `TEC-03` → `TEC-04`).
+  4. Klik menu sidebar **Antrean & teknisi** untuk memperlihatkan 3 panel berdampingan (`Antrean isi ulang`, `Giliran teknisi`, dan `Riwayat tindakan`).
 - **Narasi**:
   > "Sekarang saya klik **Scan Stasiun Kritis**. Ada lima stasiun yang langsung masuk ke **Queue FIFO** berbasis *circular array*. Lalu sebelum gangguan terjadi, lihat rute tercepat dari Hub Central simpul 0 ke Banjarbaru simpul 9: **Dijkstra** dengan *Min-Heap Priority Queue* buatan sendiri memilih jalur hijau `0 → 5 → 6 → 8 → 9` dengan waktu 45 menit.
   >
@@ -62,10 +62,10 @@
 
 ### 4. Peta Gangguan Flood Fill & Graf Tak Terhubung (`03:00 – 04:15`)
 - **Aksi di Layar**:
-  1. Kembali ke **Peta & operasi** dan tunjuk **Matriks zona 8×8** di sebelah kanan. Klik tombol **Uji (2,5)** (atau klik langsung sel `(2,5)`).
-  2. Tunjukkan 4 sel berubah **merah**, koridor `[8]` **Landasan Ulin** di peta berubah merah putus-putus, dan rute hijau **Dijkstra** ke Banjarbaru otomatis bergeser lewat `[7]` **Liang Anggang** (**46m**)!
-  3. Klik menu sidebar **Analisis graf** → tunjukkan urutan **BFS**, **DFS**, status **Deteksi graf tak terhubung**, dan tabel 15 ruas jalan berbobot.
-  4. *(Bonus wow)* Kembali ke peta lalu klik sel kuning **`(6,1)`** untuk menunjukkan koridor `[4]` **Basirih Barat** ikut terblokir & terdeteksi sebagai graf tak terhubung!
+  1. Kembali ke **Beranda & peta** dan tunjuk **Peta mati lampu (8×8)** di sebelah kanan. Klik tombol **Simulasi padam** (atau klik langsung sel `(2,5)`).
+  2. Tunjukkan 4 kotak berubah **merah**, koridor `[8]` **Landasan Ulin** di peta berubah merah putus-putus, dan rute hijau **Dijkstra** ke Banjarbaru otomatis bergeser lewat `[7]` **Liang Anggang** (**46 menit**)!
+  3. Klik menu sidebar **Daftar jalan** → tunjukkan urutan **BFS**, **DFS**, status **Koridor terputus**, dan tabel 15 ruas jalan berbobot.
+  4. *(Bonus wow)* Kembali ke peta lalu klik kotak kuning **`(6,1)`** untuk menunjukkan koridor `[4]` **Basirih Barat** ikut terblokir & terdeteksi sebagai graf tak terhubung!
 - **Narasi**:
   > "Bagaimana jika terjadi pemadaman listrik lokal atau banjir di suatu zona? Di panel kanan adalah peta grid kota 8×8. Saat saya picu di koordinat `(2,5)`, method rekursif **Flood Fill 4 arah** menelusuri semua sel gangguan terhubung — ditemukan **4 sel** dan koridor **Landasan Ulin [8]** otomatis ditutup pada graf.
   >
@@ -75,10 +75,10 @@
 
 ### 5. Audit Baterai (BST + Hapus 2 Anak) & Rekursi Energi (`04:15 – 05:10`)
 - **Aksi di Layar**:
-  1. Klik menu sidebar **Audit baterai**.
-  2. Tunjukkan strip statistik atas (**ID terkecil `BAT-101`**, **ID terbesar `BAT-124`**, **SoH terendah `BAT-107`**, dan **Tinggi pohon BST**).
-  3. Ketik `112` di kotak pencarian → klik **Cari BST** → baris `BAT-112` langsung tersorot di tabel.
-  4. Dengan baris **`BAT-112`** terpilih (root ber-2 anak), klik **Hapus simpul BST** → tunjukkan tabel tetap terurut rapi (`inorder`).
+  1. Klik menu sidebar **Data baterai**.
+  2. Tunjukkan 4 kotak statistik atas (**Nomor ID terkecil `BAT-101`**, **Nomor ID terbesar `BAT-124`**, **Baterai paling soak `BAT-107`**, dan **Kedalaman pohon BST**).
+  3. Ketik `112` di kotak pencarian → klik **Cari baterai** → baris `BAT-112` langsung tersorot di tabel.
+  4. Dengan baris **`BAT-112`** terpilih (root ber-2 anak), klik **Hapus terpilih** → tunjukkan tabel tetap terurut rapi (`inorder`).
 - **Narasi**:
   > "Di tab Audit Baterai, 24 unit baterai diindeks memakai **Binary Search Tree** buatan sendiri. Pencarian cepat misalnya ID `112` berjalan rata-rata `O(log n)` dan laporan di tabel sudah otomatis terurut naik lewat traversal **inorder**.
   >
@@ -88,8 +88,8 @@
 
 ### 6. Undo Stack, Simpan CSV & Pengujian Kasus Batas (`05:10 – 05:50`)
 - **Aksi di Layar**:
-  1. Klik tombol **Undo** di header atas **2 kali** (kembalikan `BAT-112` dan buka kembali gangguan zona di peta — perhatikan rute balik lagi ke **45m**!).
-  2. Klik tombol **Simpan** di kiri bawah sidebar untuk menunjukkan fitur simpan ulang ke CSV *(lalu klik **Reset** jika tidak ingin mengubah data awal)*.
+  1. Klik tombol **Batalkan (Undo)** di header atas **2 kali** (kembalikan `BAT-112` dan buka kembali gangguan padam di peta — perhatikan rute balik lagi ke **45 menit**!).
+  2. Klik tombol **Simpan** di kiri bawah sidebar untuk menunjukkan fitur simpan ulang ke CSV *(lalu klik **Ulang awal** jika tidak ingin mengubah data awal)*.
   3. Beralih ke **Terminal PowerShell** → jalankan:
      `java -cp out uas.voltswap.VoltSwapSelfTest`
      Tunjukkan hasil akhir **`RINGKASAN: 53 PASS | 0 FAIL`**.

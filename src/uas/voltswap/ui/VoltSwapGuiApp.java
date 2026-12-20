@@ -30,12 +30,12 @@ import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
@@ -61,9 +61,12 @@ import uas.voltswap.service.VoltSwapService.DispatchSummary;
 import uas.voltswap.service.VoltSwapService.FloodZoneReport;
 
 /**
- * Dashboard Desktop Visual VoltSwap (Java Swing + Graphics2D, tanpa library eksternal).
- * Didesain dengan pendekatan Dark Graphite Control Room: satu ramp netral grafit,
- * satu aksen emerald (#10B981), skala spasi 4px, dan peta rute sebagai fokus utama.
+ * Dashboard Desktop Visual VoltSwap (Java Swing + Graphics2D, tanpa library
+ * eksternal).
+ * Didesain dengan pendekatan Dark Graphite Control Room: satu ramp netral
+ * grafit,
+ * satu aksen emerald (#10B981), skala spasi 4px, dan peta rute sebagai fokus
+ * utama.
  */
 public class VoltSwapGuiApp extends JFrame {
     // ==================== Design Tokens (Dark Graphite Ramp) ====================
@@ -81,7 +84,8 @@ public class VoltSwapGuiApp extends JFrame {
     private static final Color TEXT_SECONDARY = new Color(0xA1, 0xA1, 0xA6);
     private static final Color TEXT_MUTED = new Color(0x85, 0x85, 0x8B);
 
-    // Satu aksen utama (Emerald) + warna semantik terkendali hanya untuk status nyata
+    // Satu aksen utama (Emerald) + warna semantik terkendali hanya untuk status
+    // nyata
     private static final Color ACCENT = new Color(0x10, 0xB9, 0x81);
     private static final Color ACCENT_INK = new Color(0x34, 0xD3, 0x99);
     private static final Color ACCENT_SOFT = new Color(16, 185, 129, 34);
@@ -133,6 +137,8 @@ public class VoltSwapGuiApp extends JFrame {
     // Interactive visuals
     private GraphCanvasPanel graphCanvas;
     private GridCanvasPanel gridCanvas;
+    private JComboBox<String> cmbRouteTarget;
+    private boolean updatingRouteCombo = false;
 
     // Overview live feed strip
     private JLabel lblOverviewRoute;
@@ -176,7 +182,7 @@ public class VoltSwapGuiApp extends JFrame {
         add(buildSidebar(), BorderLayout.WEST);
         add(buildMainShell(), BorderLayout.CENTER);
 
-        selectView(VIEW_OVERVIEW, "Peta & operasi", "Banjarmasin–Banjarbaru · P09–P15");
+        selectView(VIEW_OVERVIEW, "Beranda & peta", "Alur utama: 1. Cek kosong → 2. Kirim teknisi → 3. Simulasi peta");
         refreshAll();
     }
 
@@ -243,18 +249,23 @@ public class VoltSwapGuiApp extends JFrame {
         navSection.setAlignmentX(Component.LEFT_ALIGNMENT);
         navWrap.add(navSection);
 
-        NavItemButton navOverview = new NavItemButton("Peta & operasi", IconType.MAP, VIEW_OVERVIEW);
-        NavItemButton navStations = new NavItemButton("Stasiun SPBKLU", IconType.STATION, VIEW_STATIONS);
-        NavItemButton navOps = new NavItemButton("Antrean & rotasi", IconType.QUEUE, VIEW_OPERATIONS);
-        NavItemButton navBatt = new NavItemButton("Audit baterai", IconType.BATTERY, VIEW_BATTERIES);
-        NavItemButton navGraph = new NavItemButton("Analisis graf", IconType.GRAPH, VIEW_GRAPH);
+        NavItemButton navOverview = new NavItemButton("Beranda & peta", IconType.MAP, VIEW_OVERVIEW);
+        NavItemButton navStations = new NavItemButton("Daftar stasiun", IconType.STATION, VIEW_STATIONS);
+        NavItemButton navOps = new NavItemButton("Antrean & teknisi", IconType.QUEUE, VIEW_OPERATIONS);
+        NavItemButton navBatt = new NavItemButton("Data baterai", IconType.BATTERY, VIEW_BATTERIES);
+        NavItemButton navGraph = new NavItemButton("Daftar jalan", IconType.GRAPH, VIEW_GRAPH);
 
-        navButtons = new NavItemButton[]{navOverview, navStations, navOps, navBatt, navGraph};
-        navOverview.addActionListener(e -> selectView(VIEW_OVERVIEW, "Peta & operasi", "Banjarmasin–Banjarbaru · P09–P15"));
-        navStations.addActionListener(e -> selectView(VIEW_STATIONS, "Stasiun SPBKLU", "Data master · Linked List P10"));
-        navOps.addActionListener(e -> selectView(VIEW_OPERATIONS, "Antrean & rotasi", "Queue P13 · Circular List P11 · Stack P12"));
-        navBatt.addActionListener(e -> selectView(VIEW_BATTERIES, "Audit baterai", "Binary Search Tree P14 · Rekursi P09"));
-        navGraph.addActionListener(e -> selectView(VIEW_GRAPH, "Analisis graf", "Graf Berbobot P15 · Min-Heap Dijkstra"));
+        navButtons = new NavItemButton[] { navOverview, navStations, navOps, navBatt, navGraph };
+        navOverview.addActionListener(
+                e -> selectView(VIEW_OVERVIEW, "Beranda & peta", "Alur utama: 1. Cek kosong → 2. Kirim teknisi → 3. Simulasi peta"));
+        navStations.addActionListener(
+                e -> selectView(VIEW_STATIONS, "Daftar stasiun", "20 stasiun SPBKLU · Linked List (P10)"));
+        navOps.addActionListener(
+                e -> selectView(VIEW_OPERATIONS, "Antrean & teknisi", "Antrean FIFO (P13) · Giliran Teknisi (P11) · Undo (P12)"));
+        navBatt.addActionListener(
+                e -> selectView(VIEW_BATTERIES, "Data baterai", "Inventaris 24 unit baterai · BST (P14) & Rekursi (P09)"));
+        navGraph.addActionListener(
+                e -> selectView(VIEW_GRAPH, "Daftar jalan", "Jaringan 10 koridor & 15 jalan · Graf Berbobot (P15)"));
 
         for (NavItemButton btn : navButtons) {
             btn.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -308,7 +319,9 @@ public class VoltSwapGuiApp extends JFrame {
         utilRow.setMaximumSize(new Dimension(224, 36));
 
         RoundedButton btnSave = new RoundedButton("Simpan", ButtonStyle.SECONDARY);
-        RoundedButton btnReset = new RoundedButton("Reset", ButtonStyle.SECONDARY);
+        RoundedButton btnReset = new RoundedButton("Ulang awal", ButtonStyle.SECONDARY);
+        btnSave.setToolTipText("Simpan perubahan stok stasiun, baterai, dan peta ke file CSV");
+        btnReset.setToolTipText("Kembalikan semua data ke kondisi awal dari file CSV");
         btnSave.addActionListener(e -> {
             try {
                 service.saveToCsv();
@@ -337,7 +350,8 @@ public class VoltSwapGuiApp extends JFrame {
         return sidebar;
     }
 
-    // ==================== Main Shell (Top Bar + Card Deck + Quiet Footer) ====================
+    // ==================== Main Shell (Top Bar + Card Deck + Quiet Footer)
+    // ====================
 
     private JPanel buildMainShell() {
         JPanel shell = new JPanel(new BorderLayout(0, 0));
@@ -365,9 +379,13 @@ public class VoltSwapGuiApp extends JFrame {
 
         JPanel actionGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 2));
         actionGroup.setOpaque(false);
-        RoundedButton btnScan = new RoundedButton("Scan kritis", ButtonStyle.GHOST);
-        RoundedButton btnUndo = new RoundedButton("Undo", ButtonStyle.SECONDARY);
-        RoundedButton btnDispatch = new RoundedButton("Proses restock", ButtonStyle.PRIMARY);
+        RoundedButton btnScan = new RoundedButton("1. Cek stasiun kosong", ButtonStyle.SECONDARY);
+        RoundedButton btnDispatch = new RoundedButton("2. Kirim teknisi", ButtonStyle.PRIMARY);
+        RoundedButton btnUndo = new RoundedButton("Batalkan (Undo)", ButtonStyle.GHOST);
+
+        btnScan.setToolTipText("Cari semua stasiun berstok < 3 baterai lalu masukkan ke antrean isi ulang (Queue)");
+        btnDispatch.setToolTipText("Ambil stasiun terdepan antrean, tugaskan teknisi giliran berikutnya, dan cari rute tercepat");
+        btnUndo.setToolTipText("Batalkan 1 aksi terakhir yang baru dilakukan (Stack LIFO)");
 
         btnScan.addActionListener(e -> {
             int added = service.scanAndEnqueueCriticalStations();
@@ -386,8 +404,8 @@ public class VoltSwapGuiApp extends JFrame {
         });
 
         actionGroup.add(btnScan);
-        actionGroup.add(btnUndo);
         actionGroup.add(btnDispatch);
+        actionGroup.add(btnUndo);
 
         topBar.add(titleGroup, BorderLayout.WEST);
         topBar.add(actionGroup, BorderLayout.EAST);
@@ -419,7 +437,8 @@ public class VoltSwapGuiApp extends JFrame {
         return shell;
     }
 
-    // ==================== View 1: Overview (Hero Map + 8x8 Grid + Stats) ====================
+    // ==================== View 1: Overview (Hero Map + 8x8 Grid + Stats)
+    // ====================
 
     private JPanel buildOverviewView() {
         JPanel page = new JPanel(new BorderLayout(0, 16));
@@ -440,10 +459,10 @@ public class VoltSwapGuiApp extends JFrame {
         lblKpiCritical = new JLabel("5");
         lblKpiCriticalSub = new JLabel("Baterai SoH di bawah 75%");
 
-        statRow.add(createStatCard("Stasiun aktif", lblKpiStations, lblKpiStationsSub, TEXT_PRIMARY));
-        statRow.add(createStatCard("Antrean restock", lblKpiQueue, lblKpiQueueSub, TEXT_PRIMARY));
-        statRow.add(createStatCard("Energi efektif", lblKpiEnergy, lblKpiEnergySub, ACCENT_INK));
-        statRow.add(createStatCard("Baterai kritis", lblKpiCritical, lblKpiCriticalSub, SEM_DANGER));
+        statRow.add(createStatCard("Total stasiun aktif", lblKpiStations, lblKpiStationsSub, TEXT_PRIMARY));
+        statRow.add(createStatCard("Antrean isi ulang", lblKpiQueue, lblKpiQueueSub, TEXT_PRIMARY));
+        statRow.add(createStatCard("Total energi siap pakai", lblKpiEnergy, lblKpiEnergySub, ACCENT_INK));
+        statRow.add(createStatCard("Baterai perlu servis", lblKpiCritical, lblKpiCriticalSub, SEM_DANGER));
 
         // Visual Hero Row: Wide Route Map (2/3) + Compact 8x8 Telemetry Matrix (1/3)
         JPanel visualRow = new JPanel(new GridBagLayout());
@@ -452,34 +471,46 @@ public class VoltSwapGuiApp extends JFrame {
         graphCanvas = new GraphCanvasPanel();
         JPanel graphActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         graphActions.setOpaque(false);
-        RoundedButton btnRouteBjb = new RoundedButton("Pratinjau Hub → BJB", ButtonStyle.SECONDARY);
-        btnRouteBjb.addActionListener(e -> {
-            service.previewShortestRoute(9);
-            refreshAll();
-            setToast(service.getLastStatusMessage(), ACCENT);
+        JLabel lblCekRute = new JLabel("Cek rute ke:");
+        lblCekRute.setFont(FONT_SMALL);
+        lblCekRute.setForeground(TEXT_MUTED);
+        cmbRouteTarget = createDarkComboBox();
+        cmbRouteTarget.setToolTipText("Pilih koridor tujuan untuk melihat jalur tercepat dari Gudang Pusat (0)");
+        cmbRouteTarget.addActionListener(e -> {
+            if (!updatingRouteCombo && cmbRouteTarget.getSelectedIndex() >= 0) {
+                int targetVertex = cmbRouteTarget.getSelectedIndex() + 1;
+                service.previewShortestRoute(targetVertex);
+                refreshAll();
+                setToast(service.getLastStatusMessage(), ACCENT);
+            }
         });
-        graphActions.add(btnRouteBjb);
+        graphActions.add(lblCekRute);
+        graphActions.add(cmbRouteTarget);
 
         RoundedPanel mapCard = buildCardContainer(
-                "Peta rute koridor",
-                "10 simpul · 15 ruas · klik ruas untuk blokir/buka",
+                "Peta rute jalan kota",
+                "Klik angka waktu jalan untuk tutup atau buka jalur",
                 graphActions,
                 graphCanvas);
 
         gridCanvas = new GridCanvasPanel();
         JPanel gridActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         gridActions.setOpaque(false);
-        RoundedButton btnDemoZone = new RoundedButton("Uji (2,5)", ButtonStyle.SECONDARY);
-        RoundedButton btnClearZone = new RoundedButton("Pulihkan", ButtonStyle.GHOST);
+        RoundedButton btnDemoZone = new RoundedButton("Simulasi padam", ButtonStyle.SECONDARY);
+        RoundedButton btnClearZone = new RoundedButton("Normalkan", ButtonStyle.GHOST);
+        btnDemoZone.setToolTipText("Simulasikan mati lampu di Koridor 8 (Landasan Ulin) agar jalur rute otomatis dialihkan");
+        btnClearZone.setToolTipText("Bersihkan semua gangguan mati lampu dan buka kembali seluruh jalan");
         btnDemoZone.addActionListener(e -> {
             FloodZoneReport rep = service.triggerOutageFloodFill(2, 5);
-            service.previewShortestRoute(9);
+            int target = cmbRouteTarget.getSelectedIndex() >= 0 ? cmbRouteTarget.getSelectedIndex() + 1 : 9;
+            service.previewShortestRoute(target);
             refreshAll();
             setToast(rep.message, SEM_WARN);
         });
         btnClearZone.addActionListener(e -> {
             service.clearAllOutages();
-            service.previewShortestRoute(9);
+            int target = cmbRouteTarget.getSelectedIndex() >= 0 ? cmbRouteTarget.getSelectedIndex() + 1 : 9;
+            service.previewShortestRoute(target);
             refreshAll();
             setToast(service.getLastStatusMessage(), ACCENT);
         });
@@ -487,8 +518,8 @@ public class VoltSwapGuiApp extends JFrame {
         gridActions.add(btnClearZone);
 
         RoundedPanel gridCard = buildCardContainer(
-                "Matriks zona 8×8",
-                "Klik sel untuk flood fill gangguan",
+                "Peta mati lampu (8×8)",
+                "Klik kotak mana saja untuk simulasi padam",
                 gridActions,
                 gridCanvas);
 
@@ -516,9 +547,9 @@ public class VoltSwapGuiApp extends JFrame {
         lblOverviewQueueNext = new JLabel("Antrean kosong");
         lblOverviewUndoTop = new JLabel("Belum ada riwayat aksi");
 
-        feedRow.add(createInfoStrip("Rute Dijkstra terakhir", lblOverviewRoute, ACCENT));
-        feedRow.add(createInfoStrip("Tiket terdepan antrean", lblOverviewQueueNext, SEM_WARN));
-        feedRow.add(createInfoStrip("Puncak stack undo", lblOverviewUndoTop, TEXT_MUTED));
+        feedRow.add(createInfoStrip("Rute tercepat saat ini", lblOverviewRoute, ACCENT));
+        feedRow.add(createInfoStrip("Stasiun berikutnya di antrean", lblOverviewQueueNext, SEM_WARN));
+        feedRow.add(createInfoStrip("Aksi terakhir (bisa di-Undo)", lblOverviewUndoTop, TEXT_MUTED));
 
         page.add(statRow, BorderLayout.NORTH);
         page.add(visualRow, BorderLayout.CENTER);
@@ -596,9 +627,12 @@ public class VoltSwapGuiApp extends JFrame {
 
         JPanel crudGroup = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         crudGroup.setOpaque(false);
-        RoundedButton btnEnqueue = new RoundedButton("Antrekan restock", ButtonStyle.SECONDARY);
+        RoundedButton btnEnqueue = new RoundedButton("Masukkan ke antrean", ButtonStyle.SECONDARY);
         RoundedButton btnDelete = new RoundedButton("Hapus", ButtonStyle.DANGER_SUBTLE);
-        RoundedButton btnAdd = new RoundedButton("+ Tambah stasiun", ButtonStyle.PRIMARY);
+        RoundedButton btnAdd = new RoundedButton("+ Stasiun baru", ButtonStyle.PRIMARY);
+        btnEnqueue.setToolTipText("Masukkan stasiun yang dipilih ke antrean isi ulang (Queue)");
+        btnDelete.setToolTipText("Hapus stasiun yang dipilih dari daftar");
+        btnAdd.setToolTipText("Tambahkan stasiun SPBKLU baru ke daftar");
 
         btnEnqueue.addActionListener(e -> {
             int row = stationTable.getSelectedRow();
@@ -632,19 +666,19 @@ public class VoltSwapGuiApp extends JFrame {
         toolbar.add(crudGroup, BorderLayout.EAST);
 
         stationTableModel = new DefaultTableModel(
-                new String[]{"ID", "Nama stasiun", "Koridor", "Stok", "Kapasitas", "Grid", "Status"}, 0) {
+                new String[] { "ID", "Nama stasiun", "Koridor", "Stok", "Kapasitas", "Grid", "Status" }, 0) {
             @Override
             public boolean isCellEditable(int row, int col) {
                 return false;
             }
         };
-        stationTable = createStyledTable(stationTableModel, new int[]{0, 3, 4, 5}, new int[]{3, 4}, 6);
+        stationTable = createStyledTable(stationTableModel, new int[] { 0, 3, 4, 5 }, new int[] { 3, 4 }, 6);
         stationTable.getColumnModel().getColumn(0).setPreferredWidth(90);
         stationTable.getColumnModel().getColumn(1).setPreferredWidth(280);
 
         RoundedPanel tableCard = buildCardContainer(
-                "Daftar stasiun SPBKLU",
-                "Singly Linked List dengan pointer head & tail (insert O(1))",
+                "Daftar 20 stasiun SPBKLU",
+                "Klik satu baris untuk memasukkan ke antrean atau menghapus (Linked List P10)",
                 null,
                 createDarkScrollPane(stationTable));
 
@@ -653,75 +687,50 @@ public class VoltSwapGuiApp extends JFrame {
         return page;
     }
 
-    // ==================== View 3: Operations (Queue + Circular List + Stack) ====================
+    // ==================== View 3: Operations (Queue + Circular List + Stack)
+    // ====================
 
     private JPanel buildOperationsView() {
         JPanel page = new JPanel(new GridLayout(1, 3, 16, 0));
         page.setBackground(BG_PAGE);
         page.setBorder(new EmptyBorder(20, 24, 20, 24));
 
-        queueTableModel = new DefaultTableModel(new String[]{"Tiket", "Stasiun", "Butuh", "Masuk"}, 0) {
+        queueTableModel = new DefaultTableModel(new String[] { "Tiket", "Stasiun", "Butuh", "Masuk" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
-        techTableModel = new DefaultTableModel(new String[]{"ID", "Teknisi", "Tugas", "Status"}, 0) {
+        techTableModel = new DefaultTableModel(new String[] { "ID", "Teknisi", "Tugas", "Status" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
-        stackTableModel = new DefaultTableModel(new String[]{"Waktu", "Deskripsi aksi"}, 0) {
+        stackTableModel = new DefaultTableModel(new String[] { "Waktu", "Deskripsi aksi" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
 
-        JTable qTable = createStyledTable(queueTableModel, new int[]{0, 1, 2, 3}, new int[]{2}, -1);
-        JTable tTable = createStyledTable(techTableModel, new int[]{0, 2}, new int[]{2}, 3);
-        JTable sTable = createStyledTable(stackTableModel, new int[]{0}, new int[]{}, -1);
+        JTable qTable = createStyledTable(queueTableModel, new int[] { 0, 1, 2, 3 }, new int[] { 2 }, -1);
+        JTable tTable = createStyledTable(techTableModel, new int[] { 0, 2 }, new int[] { 2 }, 3);
+        JTable sTable = createStyledTable(stackTableModel, new int[] { 0 }, new int[] {}, -1);
         sTable.getColumnModel().getColumn(0).setPreferredWidth(76);
         sTable.getColumnModel().getColumn(0).setMaxWidth(84);
 
-        RoundedButton btnClearQ = new RoundedButton("Kosongkan", ButtonStyle.GHOST);
-        btnClearQ.addActionListener(e -> {
-            service.getRestockQueue().clear();
-            refreshAll();
-            setToast("Antrean restock dikosongkan", TEXT_SECONDARY);
-        });
-        JPanel qHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        qHead.setOpaque(false);
-        qHead.add(btnClearQ);
-
-        RoundedButton btnRotate = new RoundedButton("Putar giliran", ButtonStyle.SECONDARY);
-        btnRotate.addActionListener(e -> {
-            Technician t = service.getTechnicians().rotateNext();
-            refreshAll();
-            setToast(t != null ? "Giliran diputar melewati " + t.getTechId() : "Daftar teknisi kosong", TEXT_SECONDARY);
-        });
-        JPanel tHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        tHead.setOpaque(false);
-        tHead.add(btnRotate);
-
-        RoundedButton btnClearS = new RoundedButton("Bersihkan", ButtonStyle.GHOST);
-        btnClearS.addActionListener(e -> {
-            service.getActionStack().clear();
-            refreshAll();
-            setToast("Riwayat Stack Undo dibersihkan", TEXT_SECONDARY);
-        });
-        JPanel sHead = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        sHead.setOpaque(false);
-        sHead.add(btnClearS);
-
-        page.add(buildCardContainer("Antrean restock (FIFO)", "Circular-array Queue P13", qHead, createDarkScrollPane(qTable)));
-        page.add(buildCardContainer("Rotasi teknisi", "Circular Linked List P11", tHead, createDarkScrollPane(tTable)));
-        page.add(buildCardContainer("Riwayat undo (LIFO)", "Bounded Stack P12 · teratas = terbaru", sHead, createDarkScrollPane(sTable)));
+        page.add(buildCardContainer("Antrean isi ulang", "Yang lebih dulu kosong dilayani duluan (Queue FIFO)", null,
+                createDarkScrollPane(qTable)));
+        page.add(buildCardContainer("Giliran teknisi", "Teknisi bertugas bergantian otomatis (Circular List)", null,
+                createDarkScrollPane(tTable)));
+        page.add(buildCardContainer("Riwayat tindakan", "Aksi paling atas dibatalkan saat klik Undo (Stack LIFO)", null,
+                createDarkScrollPane(sTable)));
         return page;
     }
 
-    // ==================== View 4: Batteries (BST P14 + Recursion P09) ====================
+    // ==================== View 4: Batteries (BST P14 + Recursion P09)
+    // ====================
 
     private JPanel buildBatteriesView() {
         JPanel page = new JPanel(new BorderLayout(0, 16));
@@ -741,18 +750,19 @@ public class VoltSwapGuiApp extends JFrame {
         lblBstLowest = new JLabel("-");
         lblBstHeight = new JLabel("-");
 
-        statsStrip.add(createInfoStrip("ID terkecil (BST min)", lblBstMin, TEXT_MUTED));
-        statsStrip.add(createInfoStrip("ID terbesar (BST max)", lblBstMax, TEXT_MUTED));
-        statsStrip.add(createInfoStrip("SoH terendah", lblBstLowest, SEM_DANGER));
-        statsStrip.add(createInfoStrip("Tinggi pohon BST", lblBstHeight, ACCENT));
+        statsStrip.add(createInfoStrip("Nomor ID terkecil", lblBstMin, TEXT_MUTED));
+        statsStrip.add(createInfoStrip("Nomor ID terbesar", lblBstMax, TEXT_MUTED));
+        statsStrip.add(createInfoStrip("Baterai paling soak", lblBstLowest, SEM_DANGER));
+        statsStrip.add(createInfoStrip("Kedalaman pohon BST", lblBstHeight, ACCENT));
 
         JPanel toolbar = new JPanel(new BorderLayout(12, 0));
         toolbar.setOpaque(false);
 
         JPanel searchBox = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         searchBox.setOpaque(false);
-        RoundedTextField txtId = new RoundedTextField("ID angka (mis. 112)", 16);
-        RoundedButton btnFind = new RoundedButton("Cari BST", ButtonStyle.SECONDARY);
+        RoundedTextField txtId = new RoundedTextField("Cari nomor ID (mis. 112)", 18);
+        RoundedButton btnFind = new RoundedButton("Cari baterai", ButtonStyle.SECONDARY);
+        btnFind.setToolTipText("Cari baterai secara cepat menggunakan Binary Search Tree");
         btnFind.addActionListener(e -> searchBatteryById(txtId.getActualText()));
         txtId.addActionListener(e -> searchBatteryById(txtId.getActualText()));
         searchBox.add(txtId);
@@ -760,8 +770,10 @@ public class VoltSwapGuiApp extends JFrame {
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         actions.setOpaque(false);
-        RoundedButton btnDel = new RoundedButton("Hapus simpul BST", ButtonStyle.DANGER_SUBTLE);
-        RoundedButton btnAdd = new RoundedButton("+ Tambah / update", ButtonStyle.PRIMARY);
+        RoundedButton btnDel = new RoundedButton("Hapus terpilih", ButtonStyle.DANGER_SUBTLE);
+        RoundedButton btnAdd = new RoundedButton("+ Tambah baterai", ButtonStyle.PRIMARY);
+        btnDel.setToolTipText("Hapus unit baterai terpilih dari pohon BST (termasuk simpul 2 anak)");
+        btnAdd.setToolTipText("Tambahkan unit baterai baru atau perbarui nilai SoH");
         btnDel.addActionListener(e -> {
             int row = batteryTable.getSelectedRow();
             if (row < 0) {
@@ -784,17 +796,17 @@ public class VoltSwapGuiApp extends JFrame {
         topWrap.add(toolbar, BorderLayout.SOUTH);
 
         batteryTableModel = new DefaultTableModel(
-                new String[]{"ID BST", "Kode serial", "Stasiun", "SoH", "Energi (kWh)", "Siklus", "Kondisi"}, 0) {
+                new String[] { "ID BST", "Kode serial", "Stasiun", "SoH", "Energi (kWh)", "Siklus", "Kondisi" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
-        batteryTable = createStyledTable(batteryTableModel, new int[]{0, 1, 2, 3, 4, 5}, new int[]{3, 4, 5}, 6);
+        batteryTable = createStyledTable(batteryTableModel, new int[] { 0, 1, 2, 3, 4, 5 }, new int[] { 3, 4, 5 }, 6);
 
         RoundedPanel card = buildCardContainer(
-                "Indeks unit baterai (urutan Inorder)",
-                "Pencarian O(log n) rata-rata · mendukung hapus simpul dua anak (inorder successor)",
+                "Daftar unit baterai (otomatis terurut by ID)",
+                "Disimpan di Binary Search Tree (P14) untuk pencarian cepat & audit kesehatan SoH",
                 null,
                 createDarkScrollPane(batteryTable));
 
@@ -841,24 +853,26 @@ public class VoltSwapGuiApp extends JFrame {
         lblGraphBfs = new JLabel("-");
         lblGraphDfs = new JLabel("-");
 
-        metrics.add(createInfoStrip("Rute Dijkstra aktif", lblGraphRouteDetail, ACCENT));
-        metrics.add(createInfoStrip("Deteksi graf tak terhubung (dari Hub 0)", lblGraphIsolated, SEM_WARN));
-        metrics.add(createInfoStrip("Urutan BFS dari Hub [0]", lblGraphBfs, TEXT_MUTED));
-        metrics.add(createInfoStrip("Urutan DFS dari Hub [0]", lblGraphDfs, TEXT_MUTED));
+        metrics.add(createInfoStrip("Rute tercepat aktif", lblGraphRouteDetail, ACCENT));
+        metrics.add(createInfoStrip("Koridor terputus dari Gudang Pusat (0)", lblGraphIsolated, SEM_WARN));
+        metrics.add(createInfoStrip("Penelusuran melebar (BFS dari 0)", lblGraphBfs, TEXT_MUTED));
+        metrics.add(createInfoStrip("Penelusuran mendalam (DFS dari 0)", lblGraphDfs, TEXT_MUTED));
 
         roadsTableModel = new DefaultTableModel(
-                new String[]{"Asal", "Tujuan", "Nama ruas jalan", "Waktu", "Status"}, 0) {
+                new String[] { "Asal", "Tujuan", "Nama ruas jalan", "Waktu", "Status" }, 0) {
             @Override
             public boolean isCellEditable(int r, int c) {
                 return false;
             }
         };
-        roadsTable = createStyledTable(roadsTableModel, new int[]{3}, new int[]{3}, 4);
+        roadsTable = createStyledTable(roadsTableModel, new int[] { 3 }, new int[] { 3 }, 4);
 
         JPanel roadBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         roadBtns.setOpaque(false);
-        RoundedButton btnToggle = new RoundedButton("Tutup / buka ruas terpilih", ButtonStyle.SECONDARY);
-        RoundedButton btnOpenAll = new RoundedButton("Buka semua ruas", ButtonStyle.GHOST);
+        RoundedButton btnToggle = new RoundedButton("Tutup / buka jalan", ButtonStyle.SECONDARY);
+        RoundedButton btnOpenAll = new RoundedButton("Buka semua", ButtonStyle.GHOST);
+        btnToggle.setToolTipText("Tutup atau buka kembali ruas jalan yang dipilih di tabel");
+        btnOpenAll.setToolTipText("Buka semua jalan yang tertutup");
         btnToggle.addActionListener(e -> {
             int row = roadsTable.getSelectedRow();
             if (row < 0) {
@@ -881,8 +895,8 @@ public class VoltSwapGuiApp extends JFrame {
         roadBtns.add(btnToggle);
 
         RoundedPanel tableCard = buildCardContainer(
-                "Daftar ruas jalan berbobot (15 sisi)",
-                "Dijkstra memakai MinHeapPriorityQueue buatan sendiri — O((V + E) log V)",
+                "Daftar 15 ruas jalan antar koridor",
+                "Pilih satu baris lalu klik Tutup / buka jalan untuk melihat rute Dijkstra berubah",
                 roadBtns,
                 createDarkScrollPane(roadsTable));
 
@@ -916,8 +930,9 @@ public class VoltSwapGuiApp extends JFrame {
                 : service.getStations().searchByKeyword(keyword).toArray();
         for (SwapStation st : list) {
             String status = st.needsRestock(VoltSwapService.LOW_STOCK_THRESHOLD)
-                    ? "Kritis" : (st.isActive() ? "Aman" : "Nonaktif");
-            stationTableModel.addRow(new Object[]{
+                    ? "Kritis"
+                    : (st.isActive() ? "Aman" : "Nonaktif");
+            stationTableModel.addRow(new Object[] {
                     st.getStationId(), st.getName(), "K" + st.getCorridorNodeId(),
                     st.getChargedCount(), st.getSlotCapacity(),
                     "(" + st.getGridRow() + "," + st.getGridCol() + ")", status
@@ -957,21 +972,31 @@ public class VoltSwapGuiApp extends JFrame {
             lblSidebarRunnerSub.setText("-");
         }
 
-        // Overview info strips
+        // Sinkronkan pilihan dropdown tujuan rute
         CityRoadGraph g = service.getRoadGraph();
+        if (cmbRouteTarget != null && cmbRouteTarget.getItemCount() == 0) {
+            updatingRouteCombo = true;
+            for (int v = 1; v < g.getVertexCount(); v++) {
+                cmbRouteTarget.addItem("[" + v + "] " + g.getVertexName(v));
+            }
+            cmbRouteTarget.setSelectedIndex(g.getVertexCount() - 2); // default [9] Banjarbaru Pusat
+            updatingRouteCombo = false;
+        }
+
+        // Overview info strips
         RouteResult lastRoute = service.getLastRouteResult();
         if (lastRoute != null && lastRoute.reachable) {
-            lblOverviewRoute.setText(lastRoute.totalMinutes + "m · " + formatCompactPath(lastRoute));
+            lblOverviewRoute.setText(lastRoute.totalMinutes + " menit · " + formatCompactPath(lastRoute));
         } else if (lastRoute != null) {
-            lblOverviewRoute.setText("Rute terputus · tidak terjangkau");
+            lblOverviewRoute.setText("Jalur terputus · koridor tidak terjangkau");
         } else {
-            lblOverviewRoute.setText("Klik Pratinjau atau Proses restock");
+            lblOverviewRoute.setText("Pilih tujuan di peta atau klik 2. Kirim teknisi");
         }
 
         RestockRequest headReq = service.getRestockQueue().peek();
         lblOverviewQueueNext.setText(headReq != null
-                ? headReq.getRequestId() + " · " + headReq.getStationId() + " (+" + headReq.getBatteriesNeeded() + ")"
-                : "Antrean kosong");
+                ? headReq.getStationId() + " · butuh " + headReq.getBatteriesNeeded() + " baterai"
+                : "Kosong — klik '1. Cek stasiun kosong'");
 
         ActionLog topAction = service.getActionStack().peek();
         lblOverviewUndoTop.setText(topAction != null ? topAction.getDescription() : "Belum ada riwayat aksi");
@@ -981,7 +1006,7 @@ public class VoltSwapGuiApp extends JFrame {
 
         queueTableModel.setRowCount(0);
         for (RestockRequest req : service.getRestockQueue().toArray()) {
-            queueTableModel.addRow(new Object[]{
+            queueTableModel.addRow(new Object[] {
                     req.getRequestId(), req.getStationId(), req.getBatteriesNeeded(), req.getTimestampLabel()
             });
         }
@@ -989,19 +1014,19 @@ public class VoltSwapGuiApp extends JFrame {
         techTableModel.setRowCount(0);
         for (Technician t : service.getTechnicians().toArray()) {
             String status = (next != null && t.getTechId().equals(next.getTechId())) ? "Giliran aktif" : "Siaga";
-            techTableModel.addRow(new Object[]{
+            techTableModel.addRow(new Object[] {
                     t.getTechId(), t.getName(), t.getTotalAssignedTasks(), status
             });
         }
 
         stackTableModel.setRowCount(0);
         for (ActionLog log : service.getActionStack().toArray()) {
-            stackTableModel.addRow(new Object[]{log.getTimestampLabel(), log.getDescription()});
+            stackTableModel.addRow(new Object[] { log.getTimestampLabel(), log.getDescription() });
         }
 
         batteryTableModel.setRowCount(0);
         for (BatteryPack bp : service.getBatteries().toInorderArray()) {
-            batteryTableModel.addRow(new Object[]{
+            batteryTableModel.addRow(new Object[] {
                     "BAT-" + bp.getBatteryId(),
                     bp.getSerialCode(),
                     bp.getStationId(),
@@ -1018,8 +1043,10 @@ public class VoltSwapGuiApp extends JFrame {
         BatteryPack lowBp = service.getBatteries().findLowestSoH();
         lblBstMin.setText(minBp != null ? "BAT-" + minBp.getBatteryId() + " (" + minBp.getSohPercent() + "%)" : "-");
         lblBstMax.setText(maxBp != null ? "BAT-" + maxBp.getBatteryId() + " (" + maxBp.getSohPercent() + "%)" : "-");
-        lblBstLowest.setText(lowBp != null ? "BAT-" + lowBp.getBatteryId() + " · SoH " + lowBp.getSohPercent() + "%" : "-");
-        lblBstHeight.setText(service.getBatteries().height() + " tingkat (" + service.getBatteries().size() + " simpul)");
+        lblBstLowest
+                .setText(lowBp != null ? "BAT-" + lowBp.getBatteryId() + " · SoH " + lowBp.getSohPercent() + "%" : "-");
+        lblBstHeight
+                .setText(service.getBatteries().height() + " tingkat (" + service.getBatteries().size() + " simpul)");
 
         // Graph view
         int[] bfs = g.bfsOrder(VoltSwapService.HUB_VERTEX);
@@ -1029,13 +1056,14 @@ public class VoltSwapGuiApp extends JFrame {
         lblGraphDfs.setText(intArrayToString(dfs));
         lblGraphIsolated.setText(iso.length == 0 ? "Semua simpul terhubung" : "Terputus: " + intArrayToString(iso));
         lblGraphRouteDetail.setText(lastRoute != null
-                ? (lastRoute.reachable ? formatShortPath(g, lastRoute) + " · " + lastRoute.totalMinutes + " mnt" : "Tidak terjangkau")
+                ? (lastRoute.reachable ? formatShortPath(g, lastRoute) + " · " + lastRoute.totalMinutes + " mnt"
+                        : "Tidak terjangkau")
                 : "Belum dihitung");
 
         roadsTableModel.setRowCount(0);
         for (RoadEdge e : g.getAllEdges()) {
             boolean blocked = e.blocked || g.isVertexBlocked(e.from) || g.isVertexBlocked(e.to);
-            roadsTableModel.addRow(new Object[]{
+            roadsTableModel.addRow(new Object[] {
                     "[" + e.from + "] " + g.getVertexName(e.from),
                     "[" + e.to + "] " + g.getVertexName(e.to),
                     e.roadName,
@@ -1149,7 +1177,8 @@ public class VoltSwapGuiApp extends JFrame {
         }
     }
 
-    // ==================== Styled Card, Table & ScrollPane Builders ====================
+    // ==================== Styled Card, Table & ScrollPane Builders
+    // ====================
 
     private RoundedPanel buildCardContainer(String title, String subtitle, JComponent headerRight, JComponent body) {
         RoundedPanel card = new RoundedPanel(12, BG_CARD, HAIRLINE);
@@ -1174,7 +1203,7 @@ public class VoltSwapGuiApp extends JFrame {
             titles.add(sub);
         }
 
-        head.add(titles, BorderLayout.WEST);
+        head.add(titles, BorderLayout.CENTER);
         if (headerRight != null) {
             head.add(headerRight, BorderLayout.EAST);
         }
@@ -1209,7 +1238,7 @@ public class VoltSwapGuiApp extends JFrame {
         header.setDefaultRenderer(new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSel,
-                                                           boolean hasFocus, int row, int col) {
+                    boolean hasFocus, int row, int col) {
                 JLabel l = (JLabel) super.getTableCellRendererComponent(tbl, val, isSel, hasFocus, row, col);
                 l.setBackground(BG_CARD);
                 l.setForeground(TEXT_MUTED);
@@ -1223,7 +1252,7 @@ public class VoltSwapGuiApp extends JFrame {
         table.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
             @Override
             public Component getTableCellRendererComponent(JTable tbl, Object val, boolean isSel,
-                                                           boolean hasFocus, int row, int col) {
+                    boolean hasFocus, int row, int col) {
                 String text = val == null ? "" : val.toString();
                 if (col == statusCol) {
                     return buildStatusCell(text, isSel);
@@ -1250,7 +1279,8 @@ public class VoltSwapGuiApp extends JFrame {
 
         Color dot = TEXT_MUTED;
         Color fg = TEXT_SECONDARY;
-        if ("Aman".equals(status) || "Sehat".equals(status) || "Aktif".equals(status) || "Giliran aktif".equals(status)) {
+        if ("Aman".equals(status) || "Sehat".equals(status) || "Aktif".equals(status)
+                || "Giliran aktif".equals(status)) {
             dot = ACCENT;
             fg = "Giliran aktif".equals(status) ? ACCENT_INK : TEXT_PRIMARY;
         } else if ("Kritis".equals(status) || "Ditutup".equals(status)) {
@@ -1278,6 +1308,17 @@ public class VoltSwapGuiApp extends JFrame {
         return false;
     }
 
+    private JComboBox<String> createDarkComboBox() {
+        JComboBox<String> combo = new JComboBox<>();
+        combo.setFont(FONT_BODY);
+        combo.setBackground(BG_RAISED);
+        combo.setForeground(TEXT_PRIMARY);
+        combo.setBorder(BorderFactory.createLineBorder(HAIRLINE_STRONG, 1));
+        combo.setFocusable(false);
+        combo.setPreferredSize(new Dimension(180, 34));
+        return combo;
+    }
+
     private JScrollPane createDarkScrollPane(JComponent view) {
         JScrollPane sp = new JScrollPane(view);
         sp.setBorder(BorderFactory.createEmptyBorder());
@@ -1290,7 +1331,8 @@ public class VoltSwapGuiApp extends JFrame {
         return sp;
     }
 
-    // ==================== Hero Moment 1: Interactive Corridor Route Map ====================
+    // ==================== Hero Moment 1: Interactive Corridor Route Map
+    // ====================
 
     private class GraphCanvasPanel extends JPanel {
         GraphCanvasPanel() {
@@ -1372,7 +1414,7 @@ public class VoltSwapGuiApp extends JFrame {
                 if (blocked) {
                     g2.setColor(new Color(229, 72, 77, 180));
                     g2.setStroke(new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND,
-                            1.0f, new float[]{5f, 5f}, 0f));
+                            1.0f, new float[] { 5f, 5f }, 0f));
                     g2.drawLine(x1, y1, x2, y2);
                 } else if (onPath) {
                     // Jejak rute lembut + garis emerald tajam
@@ -1521,7 +1563,8 @@ public class VoltSwapGuiApp extends JFrame {
         }
     }
 
-    // ==================== Hero Moment 2: 8x8 Instrument Telemetry Grid ====================
+    // ==================== Hero Moment 2: 8x8 Instrument Telemetry Grid
+    // ====================
 
     private class GridCanvasPanel extends JPanel {
         GridCanvasPanel() {
@@ -1641,14 +1684,15 @@ public class VoltSwapGuiApp extends JFrame {
             // Keterangan luas flood fill tenang di bawah
             g2.setFont(FONT_MONO_SMALL);
             g2.setColor(TEXT_MUTED);
-            String caption = "Luas flood fill terakhir: " + service.getLastFloodAreaCount() + " sel";
+            String caption = "K1–K9 = koridor  ·  Zona padam: " + service.getLastFloodAreaCount() + " kotak";
             g2.drawString(caption, 16, getHeight() - 12);
 
             g2.dispose();
         }
     }
 
-    // ==================== Custom Flat Controls (Rounded, Hairline, Zero Slop) ====================
+    // ==================== Custom Flat Controls (Rounded, Hairline, Zero Slop)
+    // ====================
 
     private enum ButtonStyle {
         PRIMARY, SECONDARY, GHOST, DANGER_SUBTLE
@@ -1924,7 +1968,8 @@ public class VoltSwapGuiApp extends JFrame {
         }
     }
 
-    // ==================== Minimal 1.5px Vector Icon Set (No Emojis) ====================
+    // ==================== Minimal 1.5px Vector Icon Set (No Emojis)
+    // ====================
 
     private enum IconType {
         BOLT, MAP, STATION, QUEUE, BATTERY, GRAPH
@@ -1957,8 +2002,9 @@ public class VoltSwapGuiApp extends JFrame {
         g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         switch (type) {
             case BOLT -> {
-                int[] px = {x + s * 6 / 10, x + s * 2 / 10, x + s * 5 / 10, x + s * 4 / 10, x + s * 8 / 10, x + s * 5 / 10};
-                int[] py = {y + 1, y + s * 55 / 100, y + s * 55 / 100, y + s - 1, y + s * 45 / 100, y + s * 45 / 100};
+                int[] px = { x + s * 6 / 10, x + s * 2 / 10, x + s * 5 / 10, x + s * 4 / 10, x + s * 8 / 10,
+                        x + s * 5 / 10 };
+                int[] py = { y + 1, y + s * 55 / 100, y + s * 55 / 100, y + s - 1, y + s * 45 / 100, y + s * 45 / 100 };
                 g2.drawPolygon(px, py, px.length);
             }
             case MAP -> {
