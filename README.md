@@ -1,10 +1,12 @@
-# VoltSwap — Sistem Operasional, Rebalancing & Optimasi Rute SPBKLU
+# VoltSwap — EV Battery Swap Station (SPBKLU) Operations & Route Optimization Engine
 
-Proyek **UAS PjBL Struktur Data (1 Orang)** bertema **SDGs 7, 11, dan 13** menggunakan studi kasus jaringan **Stasiun Penukaran Baterai Kendaraan Listrik Umum (SPBKLU)** koridor Banjarmasin–Banjarbaru, Kalimantan Selatan.
+Aplikasi manajemen operasional, *rebalancing* stok baterai, penugasan teknisi lapangan (*battery runner*), pemetaan zona gangguan listrik, dan optimasi rute pengantaran pada jaringan **SPBKLU** (studi kasus koridor Banjarmasin–Banjarbaru, SDGs 7, 11, dan 13).
+
+![VoltSwap Control Center](docs/screenshots/gui_dashboard_preview.png)
 
 - **Bahasa**: Java 17+ (diuji pada JDK 24.0.2, *zero external dependency*)
 - **Paket**: `uas.voltswap`
-- **Tampilan**: Dual-mode (**Konsol Teks Interaktif** + **Dashboard Visual GUI Java Swing**)
+- **Tampilan**: Dual-mode (**Dashboard Visual Desktop Java Swing** + **Menu Konsol Interaktif**)
 
 ## 7 Struktur Data Buatan Sendiri (P09–P15)
 
@@ -33,9 +35,6 @@ Proyek **UAS PjBL Struktur Data (1 Orang)** bertema **SDGs 7, 11, dan 13** mengg
 c:\Proyek ASD UAS\
 ├── data/                         # Dataset awal CSV (20 stasiun, 24 baterai, 5 teknisi, graf 10/15, grid 8x8)
 ├── docs/
-│   ├── PROPOSAL_HARI_1.docx      # Luaran 1: Proposal 1 halaman (Lampiran A)
-│   ├── LAPORAN_UAS_VOLTSWAP.docx # Luaran 3: Laporan lengkap 8 halaman (Lampiran B)
-│   ├── SCRIPT_VIDEO_DEMO.md      # Luaran 4: Script & cue layar video demo 5-7 menit
 │   └── screenshots/              # Diagram arsitektur & tangkapan layar GUI
 ├── src/uas/voltswap/
 │   ├── MainConsole.java          # Menu konsol interaktif + simulasi demo + launcher GUI
@@ -67,29 +66,8 @@ java -cp out uas.voltswap.ui.VoltSwapGuiApp
 # 4. Jalankan Simulasi Skenario Demo Otomatis di Konsol
 java -cp out uas.voltswap.MainConsole --demo
 
-# 5. Jalankan Pengujian Otomatis Kasus Batas (55 PASS / 0 FAIL)
+# 5. Jalankan Pengujian Otomatis Kasus Batas (62 PASS / 0 FAIL)
 java -cp out uas.voltswap.VoltSwapSelfTest
 ```
 
 *(Untuk macOS/Linux, ganti perintah pengumpulan file dengan `javac -encoding UTF-8 -d out $(find src -name '*.java')`.)*
-
-## Panduan Upload ke GitHub (Commit Rapi)
-
-```powershell
-git init
-git add .gitignore README.md data/ docs/PROPOSAL_HARI_1.docx
-git commit -m "chore: init repo, datasets CSV, and Day 1 proposal"
-git add src/uas/voltswap/model/
-git commit -m "feat(model): add domain entities for stations, batteries, technicians, and action logs"
-git add src/uas/voltswap/datastructures/
-git commit -m "feat(ds): implement P09-P15 custom data structures and MinHeapPriorityQueue"
-git add src/uas/voltswap/io/ src/uas/voltswap/service/ src/uas/voltswap/MainConsole.java src/uas/voltswap/ui/
-git commit -m "feat(app): integrate CSV storage, VoltSwapService, console UI, and Swing dashboard"
-git add src/uas/voltswap/VoltSwapSelfTest.java docs/
-git commit -m "test(docs): add 53-case self-test, report draft, and video demo script"
-git branch -M main
-git remote add origin https://github.com/Kurousagi28/VoltSwap.git
-git push -u origin main
-```
-
-Setelah berhasil *push*, pastikan tautan repositori di `docs/LAPORAN_UAS_VOLTSWAP.docx` sudah sesuai.

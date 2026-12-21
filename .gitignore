@@ -10,7 +10,10 @@ out/
 Thumbs.db
 desktop.ini
 
-# Paket pengumpulan lokal & video besar (>100MB tidak di-push ke GitHub)
+# Paket pengumpulan lokal, dokumen tugas, & video besar
 *.mp4
 *.zip
+*.pdf
+docs/*.docx
+docs/SCRIPT_VIDEO_DEMO.md
 Elfandy Dear Adhani_2511016210012_UASASD/
